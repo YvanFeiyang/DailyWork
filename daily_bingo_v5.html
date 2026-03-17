@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Bingo</title>
+  <style>
+    :root{
+      --bg:#f5f5f3;
+      --card:#ffffff;
+      --muted:#efefed;
+      --text:#1f2937;
+      --sub:#6b7280;
+      --line:#ecece8;
+      --accent:#efb729;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      color:var(--text);
+    }
+    .app{min-height:100vh;display:flex;justify-content:center;padding:24px 16px 40px}
+    .wrap{width:min(100%,430px);position:relative}
+    .title{text-align:center;margin-top:4px}
+    .title h1{margin:0;font-size:64px;line-height:1;font-weight:800;letter-spacing:-0.04em;color:#182033}
+    .date{margin-top:14px;font-size:24px;color:var(--sub);letter-spacing:0.18em;font-weight:600}
+    .top{display:flex;align-items:center;gap:16px;margin-top:38px}
+    .ring{width:112px;height:112px;position:relative;flex:0 0 auto}
+    .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+    .ring .percent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+    .progress-copy{flex:1}
+    .progress-copy .h{font-size:22px;font-weight:800}
+    .progress-copy .s{margin-top:6px;font-size:16px;color:var(--sub);line-height:1.4}
+    .progress-copy .mini{margin-top:6px;font-size:14px;color:#8b9098;line-height:1.4}
+    .gear{width:54px;height:54px;border:none;border-radius:18px;background:var(--card);box-shadow:0 1px 1px rgba(0,0,0,.04);border:1px solid var(--line);font-size:24px;color:#4b5563;cursor:pointer}
+    .banner{display:none;margin-bottom:14px;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04);padding:16px 18px;animation:popIn .2s ease-out}
+    .banner.show{display:block}
+    .banner .b1{font-size:16px;font-weight:700}
+    .banner .b2{font-size:14px;color:var(--sub);margin-top:5px;line-height:1.45}
+    .grid{margin-top:28px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+    .cell{aspect-ratio:1/1;border:none;border-radius:24px;background:var(--muted);color:#374151;font-size:18px;font-weight:700;line-height:1.25;padding:8px;cursor:pointer;transition:.18s ease;word-break:break-word}
+    .cell:hover{background:#e8e8e5}
+    .cell.done{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px rgba(239,183,41,.85)}
+    .cell.win{outline:2px solid rgba(239,183,41,.45);outline-offset:0}
+    .actions{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .action{height:78px;border:none;border-radius:28px;background:#e9e9e6;color:var(--text);font-size:22px;font-weight:700;cursor:pointer;transition:.18s ease}
+    .action:hover{background:#dfdfdb}
+    .section-card{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 18px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    .section-title{font-size:18px;font-weight:800;margin:0 0 10px 0}
+    .completed-empty,.help-text{font-size:14px;color:var(--sub);line-height:1.5}
+    .tag-list{display:flex;flex-wrap:wrap;gap:10px}
+    .tag{display:inline-flex;align-items:center;min-height:36px;padding:8px 12px;border-radius:999px;background:#f7f7f5;border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:600;line-height:1.2}
+    .modal{position:fixed;inset:0;background:rgba(17,24,39,.28);display:none;align-items:center;justify-content:center;padding:20px;z-index:1000}
+    .modal.show{display:flex}
+    .modal-card{width:min(100%,560px);max-height:min(84vh,860px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px 20px 18px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .modal-title{font-size:20px;font-weight:800;margin:0}
+    .close-btn{border:none;background:#f3f4f6;color:#374151;width:40px;height:40px;border-radius:14px;font-size:20px;cursor:pointer}
+    .pool-grid{display:flex;flex-wrap:wrap;gap:10px}
+    .divider{height:1px;background:var(--line);margin:18px 0}
+    .field-label{display:block;font-size:15px;font-weight:700;margin-bottom:8px}
+    textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--line);border-radius:18px;padding:14px;font-size:14px;line-height:1.6;color:var(--text);background:#fcfcfb;outline:none}
+    textarea:focus{border-color:#d9d5c9;box-shadow:0 0 0 3px rgba(239,183,41,.12)}
+    .modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .tiny-btn{border:none;background:#ecece8;color:var(--text);padding:10px 14px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer}
+    .tiny-btn.primary{background:#1f2937;color:white}
+    .tiny-btn:hover{filter:brightness(.98)}
+    .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:999}
+    .piece{position:absolute;top:-16px;width:8px;height:16px;background:var(--accent);border-radius:2px;animation:drop linear forwards;opacity:0}
+    @keyframes drop{0%{transform:translateY(-20px) rotate(0deg);opacity:0}10%{opacity:1}100%{transform:translateY(110vh) rotate(540deg);opacity:0}}
+    @keyframes popIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+    @media (max-width:480px){.title h1{font-size:56px}.date{font-size:20px}.cell{font-size:16px}}
+  </style>
+</head>
+<body>
+  <div id="confetti-root"></div>
+  <main class="app">
+    <section class="wrap">
+      <div class="banner" id="banner">
+        <div class="b1" id="bannerTitle">Bingo 达成！今天已经连成一线。</div>
+        <div class="b2" id="bannerText">做得很好。你今天不是在硬撑，是在稳稳推进。</div>
+      </div>
+
+      <div class="title">
+        <h1>Daily Bingo</h1>
+        <div class="date" id="dateText"></div>
+      </div>
+
+      <div class="top">
+        <div class="ring">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="#e5e7eb" stroke-width="8" fill="none"></circle>
+            <circle id="progressCircle" cx="50" cy="50" r="42" stroke="#1f2937" stroke-width="8" fill="none" stroke-linecap="round"></circle>
+          </svg>
+          <div class="percent" id="percentText">0%</div>
+        </div>
+
+        <div class="progress-copy">
+          <div class="h">今日进度</div>
+          <div class="s" id="progressSub">按完成任务数量计算</div>
+          <div class="mini" id="bingoSub">今日 Bingo：尚未连线</div>
+        </div>
+
+        <button class="gear" id="gearBtn" title="查看和编辑任务池">⚙</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="actions">
+        <button class="action" id="randomBtn">随机</button>
+        <button class="action" id="resetBtn">重置</button>
+      </div>
+
+      <section class="section-card">
+        <h2 class="section-title">今日已完成</h2>
+        <div id="completedList" class="completed-empty">今天还没有标记完成的项目。</div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal" id="poolModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">任务池设置</h2>
+        <button class="close-btn" id="closeModalBtn" aria-label="关闭">×</button>
+      </div>
+
+      <div class="help-text">上面是当前全部任务池。下面可以直接增删任务。每行一个任务，保存后会自动更新随机抽取范围。</div>
+
+      <div id="poolList" class="pool-grid" style="margin-top:12px;"></div>
+
+      <div class="divider"></div>
+
+      <label class="field-label" for="taskEditor">编辑任务池</label>
+      <textarea id="taskEditor" placeholder="每行一个任务"></textarea>
+
+      <div class="modal-actions">
+        <button class="tiny-btn primary" id="saveTasksBtn">保存任务池</button>
+        <button class="tiny-btn" id="resetDefaultTasksBtn">恢复当前默认任务池</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_TASK_POOL = [
+      "课程","查看Canvas","写作","阅读","背单词","学日语",
+      "整理书桌","整理床铺","整理厨房","整理冰箱","整理小红书收藏","整理购物车","整理相册","整理截图","整理邮箱","整理B站收藏",
+      "拖地","洗碗","洗衣服","倒垃圾","买菜","做饭","做新菜",
+      "跑步","走路","散步","HIIT","拉伸","手势舞跟跳",
+      "晒太阳","睡午觉","冥想","欣赏窗景",
+      "给家人打电话","回复消息","联系不常联系的朋友",
+      "写心情","手账","练字","写信","列自己的优点",
+      "看电影","拍照","修图","画画","拼拼图","造景贴纸",
+      "护肤","打理头发","刷牙","洗澡","喝水","吃维生素",
+      "做甜品","调酒","学妆容",
+      "复盘昨天","计划明天","记账"
+    ];
+
+    const STORAGE_KEY = "daily_bingo_state_v4";
+
+    const state = {
+      taskPool: [...DEFAULT_TASK_POOL],
+      tasks: [],
+      completed: Array(25).fill(false),
+      hasBingo: false,
+      winningSet: new Set(),
+      confettiTimeouts: [],
+      bingoLinesCount: 0,
+      dateKey: "",
+      dailyCompleted: []
+    };
+
+    const gridEl = document.getElementById("grid");
+    const percentText = document.getElementById("percentText");
+    const progressSub = document.getElementById("progressSub");
+    const bingoSub = document.getElementById("bingoSub");
+    const progressCircle = document.getElementById("progressCircle");
+    const banner = document.getElementById("banner");
+    const bannerTitle = document.getElementById("bannerTitle");
+    const bannerText = document.getElementById("bannerText");
+    const confettiRoot = document.getElementById("confetti-root");
+    const completedList = document.getElementById("completedList");
+    const poolModal = document.getElementById("poolModal");
+    const poolList = document.getElementById("poolList");
+    const taskEditor = document.getElementById("taskEditor");
+
+    const circumference = 2 * Math.PI * 42;
+    progressCircle.setAttribute("stroke-dasharray", circumference);
+
+    function getTodayKey() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function setDateText() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const weekdays = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+      document.getElementById("dateText").textContent = `${yyyy} · ${mm} · ${dd} · ${weekdays[d.getDay()]}`;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getEffectiveTaskPool() {
+      const clean = state.taskPool.map(t => String(t).trim()).filter(Boolean);
+      return clean.length >= 25 ? clean : [...DEFAULT_TASK_POOL];
+    }
+
+    function pickRandomTasks() {
+      return shuffle(getEffectiveTaskPool()).slice(0, 25);
+    }
+
+    function getWinningInfo(completed) {
+      const wins = new Set();
+      let count = 0;
+      for (let row = 0; row < 5; row++) {
+        const rowIndices = [];
+        for (let col = 0; col < 5; col++) rowIndices.push(row * 5 + col);
+        if (rowIndices.every(i => completed[i])) {
+          rowIndices.forEach(i => wins.add(i));
+          count += 1;
+        }
+      }
+      for (let col = 0; col < 5; col++) {
+        const colIndices = [];
+        for (let row = 0; row < 5; row++) colIndices.push(row * 5 + col);
+        if (colIndices.every(i => completed[i])) {
+          colIndices.forEach(i => wins.add(i));
+          count += 1;
+        }
+      }
+      return { wins, count };
+    }
+
+    function launchConfetti() {
+      clearConfetti();
+      const layer = document.createElement("div");
+      layer.className = "confetti";
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement("span");
+        piece.className = "piece";
+        piece.style.left = (5 + (i * 13) % 90) + "%";
+        piece.style.animationDuration = (1.8 + (i % 5) * 0.2) + "s";
+        piece.style.animationDelay = ((i % 7) * 0.08) + "s";
+        piece.style.transform = `rotate(${(i * 37) % 360}deg)`;
+        layer.appendChild(piece);
+      }
+      confettiRoot.appendChild(layer);
+      const t = setTimeout(() => clearConfetti(), 2600);
+      state.confettiTimeouts.push(t);
+    }
+
+    function clearConfetti() {
+      state.confettiTimeouts.forEach(t => clearTimeout(t));
+      state.confettiTimeouts = [];
+      confettiRoot.innerHTML = "";
+    }
+
+    function renderTaskPool() {
+      const taskPool = getEffectiveTaskPool();
+      poolList.innerHTML = "";
+      taskPool.forEach((task) => {
+        const item = document.createElement("span");
+        item.className = "tag";
+        item.textContent = task;
+        poolList.appendChild(item);
+      });
+      taskEditor.value = taskPool.join("\n");
+    }
+
+    function renderCompletedList() {
+      const completedTasks = state.dailyCompleted;
+      if (!completedTasks || completedTasks.length === 0) {
+        completedList.className = "completed-empty";
+        completedList.textContent = "今天还没有标记完成的项目。";
+        return;
+      }
+      completedList.className = "tag-list";
+      completedList.innerHTML = "";
+      completedTasks.forEach((task) => {
+        const item = document.createElement("span");
+        item.className = "tag";
+        item.textContent = task;
+        completedList.appendChild(item);
+      });
+    }
+
+    function openPoolModal() {
+      renderTaskPool();
+      poolModal.classList.add("show");
+      poolModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closePoolModal() {
+      poolModal.classList.remove("show");
+      poolModal.setAttribute("aria-hidden", "true");
+    }
+
+    function saveState() {
+      const payload = {
+        dateKey: state.dateKey,
+        taskPool: state.taskPool,
+        tasks: state.tasks,
+        completed: state.completed,
+        dailyCompleted: state.dailyCompleted
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadState() {
+      state.dateKey = getTodayKey();
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        state.tasks = pickRandomTasks();
+        state.completed = Array(25).fill(false);
+        saveState();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        state.taskPool = Array.isArray(parsed.taskPool) && parsed.taskPool.length ? parsed.taskPool : [...DEFAULT_TASK_POOL];
+        if (parsed.dateKey !== state.dateKey) {
+          state.tasks = pickRandomTasks();
+          state.completed = Array(25).fill(false);
+          state.dailyCompleted = [];
+          saveState();
+          return;
+        }
+        const okTasks = Array.isArray(parsed.tasks) && parsed.tasks.length === 25;
+        const okCompleted = Array.isArray(parsed.completed) && parsed.completed.length === 25;
+        state.tasks = okTasks ? parsed.tasks : pickRandomTasks();
+        state.completed = okCompleted ? parsed.completed.map(Boolean) : Array(25).fill(false);
+        state.dailyCompleted = Array.isArray(parsed.dailyCompleted) ? parsed.dailyCompleted.map(String) : [];
+      } catch (e) {
+        state.taskPool = [...DEFAULT_TASK_POOL];
+        state.tasks = pickRandomTasks();
+        state.completed = Array(25).fill(false);
+        state.dailyCompleted = [];
+        saveState();
+      }
+    }
+
+    function render() {
+      const info = getWinningInfo(state.completed);
+      state.winningSet = info.wins;
+      const nowHasBingo = info.count > 0;
+      const completedCount = state.completed.filter(Boolean).length;
+      const progress = Math.round((completedCount / 25) * 100);
+
+      percentText.textContent = progress + "%";
+      progressSub.textContent = `已完成 ${completedCount} / 25 项`;
+      bingoSub.textContent = nowHasBingo ? `今日 Bingo：已连成 ${info.count} 线` : "今日 Bingo：尚未连线";
+      progressCircle.setAttribute("stroke-dashoffset", circumference - (progress / 100) * circumference);
+
+      banner.classList.toggle("show", nowHasBingo);
+      renderCompletedList();
+
+      if (nowHasBingo) {
+        bannerTitle.textContent = info.count > 1 ? `太好了！今天已经连成 ${info.count} 线。` : "Bingo 达成！今天已经连成一线。";
+        bannerText.textContent = "做得很好。你今天不是在硬撑，是在稳稳推进。";
+      }
+
+      if (nowHasBingo && !state.hasBingo) launchConfetti();
+      if (!nowHasBingo && state.hasBingo) clearConfetti();
+
+      state.hasBingo = nowHasBingo;
+      state.bingoLinesCount = info.count;
+
+      gridEl.innerHTML = "";
+      state.tasks.forEach((task, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "cell";
+        if (state.completed[idx]) btn.classList.add("done");
+        if (state.winningSet.has(idx)) btn.classList.add("win");
+        btn.textContent = task;
+        btn.addEventListener("click", () => {
+          state.completed[idx] = !state.completed[idx];
+          const taskName = state.tasks[idx];
+          if (state.completed[idx]) {
+            if (!state.dailyCompleted.includes(taskName)) state.dailyCompleted.push(taskName);
+          } else {
+            state.dailyCompleted = state.dailyCompleted.filter(t => t !== taskName);
+          }
+          render();
+          saveState();
+        });
+        gridEl.appendChild(btn);
+      });
+
+      saveState();
+    }
+
+    function randomizeAll() {
+      state.tasks = pickRandomTasks();
+      state.completed = Array(25).fill(false);
+      state.hasBingo = false;
+      state.winningSet = new Set();
+      clearConfetti();
+      render();
+    }
+
+    function resetAll() {
+      state.dateKey = getTodayKey();
+      state.tasks = pickRandomTasks();
+      state.completed = Array(25).fill(false);
+      state.dailyCompleted = [];
+      state.hasBingo = false;
+      state.winningSet = new Set();
+      clearConfetti();
+      render();
+    }
+
+    function saveTaskPoolFromEditor() {
+      const lines = taskEditor.value.split("\n").map(t => t.trim()).filter(Boolean);
+      const unique = [];
+      const seen = new Set();
+      for (const item of lines) {
+        if (!seen.has(item)) {
+          seen.add(item);
+          unique.push(item);
+        }
+      }
+      if (unique.length < 25) {
+        alert("任务池至少需要 25 个不同任务，当前数量不足。");
+        return;
+      }
+      state.taskPool = unique;
+      state.tasks = pickRandomTasks();
+      state.completed = Array(25).fill(false);
+      closePoolModal();
+      render();
+    }
+
+    function restoreDefaultTasks() {
+      state.taskPool = [...DEFAULT_TASK_POOL];
+      renderTaskPool();
+    }
+
+    document.getElementById("randomBtn").addEventListener("click", randomizeAll);
+    document.getElementById("resetBtn").addEventListener("click", resetAll);
+    document.getElementById("gearBtn").addEventListener("click", openPoolModal);
+    document.getElementById("closeModalBtn").addEventListener("click", closePoolModal);
+    document.getElementById("saveTasksBtn").addEventListener("click", saveTaskPoolFromEditor);
+    document.getElementById("resetDefaultTasksBtn").addEventListener("click", restoreDefaultTasks);
+
+    poolModal.addEventListener("click", (e) => {
+      if (e.target === poolModal) closePoolModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePoolModal();
+    });
+
+    setDateText();
+    loadState();
+    render();
+  </script>
+</body>
+</html>
