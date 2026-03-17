@@ -120,7 +120,7 @@
           <div class="mini" id="bingoSub">今日 Bingo：尚未连线</div>
         </div>
 
-        <button class="gear" id="gearBtn" title="查看和编辑任务池">⚙</button>
+        <div style="display:flex;gap:8px;"><button class="gear" id="gearBtn" title="查看和编辑任务池">⚙</button><button class="gear" id="helpBtn" title="说明">?</button></div>
       </div>
 
       <div class="grid" id="grid"></div>
@@ -134,8 +134,57 @@
         <h2 class="section-title">今日已完成</h2>
         <div id="completedList" class="completed-empty">今天还没有标记完成的项目。</div>
       </section>
+
+<section class="section-card">
+  <h2 class="section-title">历史记录</h2>
+  <div id="historyList" class="completed-empty">暂无记录</div>
+</section>
+
     </section>
   </main>
+
+<div class="modal" id="helpModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title">说明</h2>
+      <button class="close-btn" id="closeHelpBtn">×</button>
+    </div>
+
+    <div class="help-text">
+      <b>这是什么</b><br/>
+      这是一个 Daily Bingo，用来帮助你每天做一些有意义的小事。<br/><br/>
+
+      <b>基本使用</b><br/>
+      点击格子标记完成，再点取消。<br/>
+      连成一线会触发 Bingo。<br/>
+      随机：刷新当日任务<br/>
+      重置：清空并保存本轮记录<br/><br/>
+
+      <b>关于历史记录</b><br/>
+      历史记录仅在点击“重置”时保存。若你习惯跨零点活动，可在完成当天记录后再手动重置。<br/><br/>
+
+      <b>关于数据</b><br/>
+      数据保存在本地浏览器，不会同步到他人设备。<br/><br/>
+
+      <b>访问说明</b><br/>
+      可添加到桌面使用。GitHub Pages 在国内可能不稳定。
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="help-text">
+      <b>更新记录</b><br/>
+      v7：历史记录 + 说明页面<br/>
+      v6：移动端优化<br/>
+      v5：修复随机逻辑<br/>
+      v4：本地存储 + 自定义任务池<br/>
+      v3：随机/重置逻辑分离<br/>
+      v2：完成列表<br/>
+      v1：基础功能
+    </div>
+  </div>
+</div>
+
 
   <div class="modal" id="poolModal" aria-hidden="true">
     <div class="modal-card">
@@ -385,6 +434,7 @@
 
       banner.classList.toggle("show", nowHasBingo);
       renderCompletedList();
+  renderHistory();
 
       if (nowHasBingo) {
         bannerTitle.textContent = info.count > 1 ? `太好了！今天已经连成 ${info.count} 线。` : "Bingo 达成！今天已经连成一线。";
@@ -431,6 +481,7 @@
     }
 
     function resetAll() {
+  saveHistory();
       state.dateKey = getTodayKey();
       state.tasks = pickRandomTasks();
       state.completed = Array(25).fill(false);
@@ -481,7 +532,41 @@
       if (e.key === "Escape") closePoolModal();
     });
 
-    setDateText();
+    
+const historyList = document.getElementById("historyList");
+const helpModal = document.getElementById("helpModal");
+
+function renderHistory(){
+  const history = JSON.parse(localStorage.getItem("history") || "[]");
+  if(history.length === 0){
+    historyList.textContent = "暂无记录";
+    return;
+  }
+  historyList.innerHTML = "";
+  history.slice().reverse().forEach(item=>{
+    const div = document.createElement("div");
+    div.className="tag";
+    div.textContent = `${item.time} · 完成${item.count}/25 · ${item.bingo?"Bingo":""}`;
+    historyList.appendChild(div);
+  });
+}
+
+function saveHistory(){
+  const history = JSON.parse(localStorage.getItem("history") || "[]");
+  const now = new Date();
+  const time = now.toLocaleString();
+  const count = state.completed.filter(Boolean).length;
+  const bingo = state.hasBingo;
+
+  history.push({time, count, bingo});
+  localStorage.setItem("history", JSON.stringify(history));
+}
+
+document.getElementById("helpBtn").onclick = ()=>helpModal.classList.add("show");
+document.getElementById("closeHelpBtn").onclick = ()=>helpModal.classList.remove("show");
+
+
+setDateText();
     loadState();
     render();
   </script>

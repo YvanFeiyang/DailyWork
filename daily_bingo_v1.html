@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Bingo</title>
+  <style>
+    :root{
+      --bg:#f5f5f3;
+      --card:#ffffff;
+      --muted:#efefed;
+      --text:#1f2937;
+      --sub:#6b7280;
+      --line:#ecece8;
+      --accent:#efb729;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      color:var(--text);
+    }
+    .app{
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      padding:24px 16px 40px;
+    }
+    .wrap{
+      width:min(100%,430px);
+      position:relative;
+    }
+    .title{
+      text-align:center;
+      margin-top:4px;
+    }
+    .title h1{
+      margin:0;
+      font-size:64px;
+      line-height:1;
+      font-weight:800;
+      letter-spacing:-0.04em;
+      color:#182033;
+    }
+    .date{
+      margin-top:14px;
+      font-size:24px;
+      color:var(--sub);
+      letter-spacing:0.18em;
+      font-weight:600;
+    }
+    .top{
+      display:flex;
+      align-items:center;
+      gap:16px;
+      margin-top:38px;
+    }
+    .ring{
+      width:112px;height:112px;position:relative;flex:0 0 auto;
+    }
+    .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+    .ring .percent{
+      position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:18px;
+    }
+    .progress-copy{flex:1}
+    .progress-copy .h{font-size:22px;font-weight:800}
+    .progress-copy .s{margin-top:6px;font-size:16px;color:var(--sub);line-height:1.4}
+    .gear{
+      width:54px;height:54px;border:none;border-radius:18px;background:var(--card);
+      box-shadow:0 1px 1px rgba(0,0,0,.04);
+      border:1px solid var(--line);font-size:24px;color:#4b5563;cursor:pointer;
+    }
+    .banner{
+      display:none;
+      margin-bottom:14px;
+      border-radius:24px;
+      background:var(--card);
+      border:1px solid var(--line);
+      box-shadow:0 1px 2px rgba(0,0,0,.04);
+      padding:16px 18px;
+      animation:popIn .2s ease-out;
+    }
+    .banner.show{display:block}
+    .banner .b1{font-size:16px;font-weight:700}
+    .banner .b2{font-size:14px;color:var(--sub);margin-top:5px;line-height:1.45}
+    .grid{
+      margin-top:28px;
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:12px;
+    }
+    .cell{
+      aspect-ratio:1/1;
+      border:none;
+      border-radius:24px;
+      background:var(--muted);
+      color:#374151;
+      font-size:18px;
+      font-weight:700;
+      line-height:1.25;
+      padding:8px;
+      cursor:pointer;
+      transition:.18s ease;
+      word-break:break-word;
+    }
+    .cell:hover{background:#e8e8e5}
+    .cell.done{
+      background:var(--card);
+      color:var(--text);
+      box-shadow:inset 0 0 0 2px rgba(239,183,41,.85);
+    }
+    .cell.win{
+      outline:2px solid rgba(239,183,41,.45);
+      outline-offset:0;
+    }
+    .actions{
+      margin-top:28px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:14px;
+    }
+    .action{
+      height:78px;
+      border:none;
+      border-radius:28px;
+      background:#e9e9e6;
+      color:var(--text);
+      font-size:22px;
+      font-weight:700;
+      cursor:pointer;
+      transition:.18s ease;
+    }
+    .action:hover{background:#dfdfdb}
+    .confetti{
+      position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:999;
+    }
+    .piece{
+      position:absolute;top:-16px;width:8px;height:16px;background:var(--accent);border-radius:2px;
+      animation:drop linear forwards;
+      opacity:0;
+    }
+    @keyframes drop{
+      0%{transform:translateY(-20px) rotate(0deg);opacity:0}
+      10%{opacity:1}
+      100%{transform:translateY(110vh) rotate(540deg);opacity:0}
+    }
+    @keyframes popIn{
+      from{transform:scale(.96);opacity:0}
+      to{transform:scale(1);opacity:1}
+    }
+    @media (max-width:480px){
+      .title h1{font-size:56px}
+      .date{font-size:20px}
+      .cell{font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <div id="confetti-root"></div>
+  <main class="app">
+    <section class="wrap">
+      <div class="banner" id="banner">
+        <div class="b1">Bingo 达成！今天已经连成一线。</div>
+        <div class="b2">做得很好。你今天不是在硬撑，是在稳稳推进。</div>
+      </div>
+
+      <div class="title">
+        <h1>Daily Bingo</h1>
+        <div class="date" id="dateText"></div>
+      </div>
+
+      <div class="top">
+        <div class="ring">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="#e5e7eb" stroke-width="8" fill="none"></circle>
+            <circle id="progressCircle" cx="50" cy="50" r="42" stroke="#1f2937" stroke-width="8" fill="none" stroke-linecap="round"></circle>
+          </svg>
+          <div class="percent" id="percentText">0%</div>
+        </div>
+
+        <div class="progress-copy">
+          <div class="h">今日进度</div>
+          <div class="s" id="progressSub">完成一项 +4%，连成一线即 100%</div>
+        </div>
+
+        <button class="gear" id="gearBtn" title="随机生成任务">⚙</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="actions">
+        <button class="action" id="randomBtn">随机</button>
+        <button class="action" id="resetBtn">重置</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TASK_POOL = [
+      "学习","写作","背单词","阅读","整理书桌","打扫房间","拖地","洗碗","做饭","买菜",
+      "跑步","健身","有氧","瑜伽","跳舞","晒太阳","散步","听播客","拍照","练字",
+      "写博客","护肤","睡午觉","早睡觉","喝水","收快递","回消息","记账","冥想","拉伸",
+      "收纳","洗衣服","倒垃圾","看电影","拳击","hiphop","复盘","计划明天","备课","画画"
+    ];
+
+    const state = {
+      tasks: [],
+      completed: Array(25).fill(false),
+      hasBingo: false,
+      winningSet: new Set(),
+      confettiTimeouts: []
+    };
+
+    const gridEl = document.getElementById("grid");
+    const percentText = document.getElementById("percentText");
+    const progressSub = document.getElementById("progressSub");
+    const progressCircle = document.getElementById("progressCircle");
+    const banner = document.getElementById("banner");
+    const confettiRoot = document.getElementById("confetti-root");
+
+    const circumference = 2 * Math.PI * 42;
+    progressCircle.setAttribute("stroke-dasharray", circumference);
+
+    function setDateText() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const weekdays = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+      document.getElementById("dateText").textContent = `${yyyy} · ${mm} · ${dd} · ${weekdays[d.getDay()]}`;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickRandomTasks() {
+      return shuffle(TASK_POOL).slice(0, 25);
+    }
+
+    function getWinningSet(completed) {
+      const wins = new Set();
+      for (let row = 0; row < 5; row++) {
+        const rowIndices = [];
+        for (let col = 0; col < 5; col++) rowIndices.push(row * 5 + col);
+        if (rowIndices.every(i => completed[i])) rowIndices.forEach(i => wins.add(i));
+      }
+      for (let col = 0; col < 5; col++) {
+        const colIndices = [];
+        for (let row = 0; row < 5; row++) colIndices.push(row * 5 + col);
+        if (colIndices.every(i => completed[i])) colIndices.forEach(i => wins.add(i));
+      }
+      return wins;
+    }
+
+    function launchConfetti() {
+      clearConfetti();
+      const layer = document.createElement("div");
+      layer.className = "confetti";
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement("span");
+        piece.className = "piece";
+        piece.style.left = (5 + (i * 13) % 90) + "%";
+        piece.style.animationDuration = (1.8 + (i % 5) * 0.2) + "s";
+        piece.style.animationDelay = ((i % 7) * 0.08) + "s";
+        piece.style.transform = `rotate(${(i * 37) % 360}deg)`;
+        layer.appendChild(piece);
+      }
+      confettiRoot.appendChild(layer);
+      const t = setTimeout(() => clearConfetti(), 2600);
+      state.confettiTimeouts.push(t);
+    }
+
+    function clearConfetti() {
+      state.confettiTimeouts.forEach(t => clearTimeout(t));
+      state.confettiTimeouts = [];
+      confettiRoot.innerHTML = "";
+    }
+
+    function render() {
+      state.winningSet = getWinningSet(state.completed);
+      const nowHasBingo = state.winningSet.size > 0;
+      const completedCount = state.completed.filter(Boolean).length;
+      const progress = nowHasBingo ? 100 : Math.min(completedCount * 4, 99);
+
+      percentText.textContent = progress + "%";
+      progressSub.textContent = nowHasBingo ? "已连成一线，今日进度 100%" : "完成一项 +4%，连成一线即 100%";
+      progressCircle.setAttribute("stroke-dashoffset", circumference - (progress / 100) * circumference);
+      banner.classList.toggle("show", nowHasBingo);
+
+      if (nowHasBingo && !state.hasBingo) launchConfetti();
+      if (!nowHasBingo && state.hasBingo) clearConfetti();
+      state.hasBingo = nowHasBingo;
+
+      gridEl.innerHTML = "";
+      state.tasks.forEach((task, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "cell";
+        if (state.completed[idx]) btn.classList.add("done");
+        if (state.winningSet.has(idx)) btn.classList.add("win");
+        btn.textContent = task;
+        btn.addEventListener("click", () => {
+          state.completed[idx] = !state.completed[idx];
+          render();
+        });
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function randomizeAll() {
+      state.tasks = pickRandomTasks();
+      state.completed = Array(25).fill(false);
+      state.hasBingo = false;
+      state.winningSet = new Set();
+      clearConfetti();
+      render();
+    }
+
+    function resetAll() {
+      state.completed = Array(25).fill(false);
+      state.hasBingo = false;
+      state.winningSet = new Set();
+      clearConfetti();
+      render();
+    }
+
+    document.getElementById("randomBtn").addEventListener("click", randomizeAll);
+    document.getElementById("resetBtn").addEventListener("click", resetAll);
+    document.getElementById("gearBtn").addEventListener("click", randomizeAll);
+
+    setDateText();
+    randomizeAll();
+  </script>
+</body>
+</html>
